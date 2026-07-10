@@ -1,0 +1,513 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "e7382a20-845a-4669-8d9f-3b62e7f210f8",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        128
+      ],
+      "webhookId": "4f79d90e-113a-4286-80d3-e50eae244e09",
+      "credentials": {
+        "telegramApi": {
+          "id": "lJTIZsagtusXK9d2",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b09a43da-9dd6-4f48-aabd-73d6796a0036",
+              "name": "url",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "862965d6-8b0f-47f5-9d0d-dbf1fb17db57",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://youtube-mp36.p.rapidapi.com/dl",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('Edit Fields').item.json.url.includes('watch?v=') ? $('Edit Fields').item.json.url.split('watch?v=')[1].split('&')[0] : $('Edit Fields').item.json.url.split('/').pop().split('?')[0] }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-RapidAPI-Host",
+              "value": "youtube-mp36.p.rapidapi.com"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a3d4f2eb-a79e-4617-9731-ba10aaf1fb8c",
+      "name": "Get MP3 Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        128
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "WqgFkPLo1fXdyUvI",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "link-ready",
+              "leftValue": "={{ $json.link }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b054034a-47b2-46e7-86e7-bd0e8b83add3",
+      "name": "Is Link Ready",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.link }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "f3350a9a-ecbf-4039-a3a4-204429a39462",
+      "name": "Download Audio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/translations",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "whisper-large-v3"
+            },
+            {
+              "name": "temperature",
+              "value": "0"
+            },
+            {
+              "name": "prompt",
+              "value": "A Sri Lankan home cooking recipe video. The speaker lists the food ingredients being added (vegetables, spices, meat, oil, coconut milk, curry leaves) and the cooking steps."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0e8329d-f291-4d6e-a2f1-382245785ca5",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        0
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "crB7Qywi6A6ad9tV",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"llama-3.1-8b-instant\", temperature: 0, messages: [ { role: \"user\", content: \"You are an ingredient extractor for a Sri Lankan cooking recipe. The transcript may be noisy, machine-translated, or contain romanized Sinhala/Tamil food words (lunu = salt or onion, loonu = onion, sudu lunu / poondu / poodu = garlic, miris = chili, kaha = turmeric, karapincha = curry leaves, pol = coconut, kukul mas = chicken, elolu = vegetables). Extract EVERY food ingredient that is actually mentioned, including romanized native words, and output ONLY a strict JSON array of their common English grocery names. Ignore filler words, cooking actions, and repeated noise. Do NOT invent ingredients that are not mentioned. Example output: [\\\"Chicken\\\",\\\"Onion\\\",\\\"Garlic\\\"]. Transcript: \" + $json.text } ] }) }}",
+        "options": {}
+      },
+      "id": "8f9bcf2a-7216-4b77-988f-b9bacb4b9b63",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        0
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "crB7Qywi6A6ad9tV",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $input.first().json.choices[0].message.content;\nlet items = [];\ntry { items = JSON.parse(content); } catch (e) {\n  const m = content.match(/\\[[\\s\\S]*\\]/);\n  if (m) { try { items = JSON.parse(m[0]); } catch (e2) { items = []; } }\n}\nif (!Array.isArray(items)) items = [];\nconst seen = {};\nconst out = [];\nfor (const raw of items) {\n  const name = String(raw).trim();\n  const key = name.toLowerCase();\n  if (name && !seen[key]) { seen[key] = true; out.push({ json: { ingredient: name } }); }\n}\nreturn out;"
+      },
+      "id": "c48628bf-b9ba-427c-a977-9ed6601ddb26",
+      "name": "Split Ingredients",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mcp.kapruka.com/mcp",
+        "tool": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kapruka_search_products"
+        },
+        "inputMode": "json",
+        "jsonInput": "={{ JSON.stringify({ params: { q: $json.ingredient } }) }}",
+        "options": {}
+      },
+      "id": "93fdaf70-9c80-4dd2-b96d-31e4ea6a0648",
+      "name": "Search Kapruka",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "ingredient",
+              "value": "={{ $('Split Ingredients').item.json.ingredient }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "results",
+              "value": "={{ JSON.stringify($json) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ea633836-b873-4009-9434-192eb8a36680",
+      "name": "Attach Ingredient",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2016,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "55f8288c-bff7-406a-9c5a-cedda9b9c763",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.first().json.data || [];\n\nfunction esc(s) {\n  return String(s).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\n}\n\n// Map an ingredient name to a fitting emoji icon.\nfunction iconFor(name) {\n  const n = String(name).toLowerCase();\n  const map = [\n    [\"onion\", \"\\uD83E\\uDDC5\"], [\"garlic\", \"\\uD83E\\uDDC4\"], [\"chili\", \"\\uD83C\\uDF36\\uFE0F\"], [\"chilli\", \"\\uD83C\\uDF36\\uFE0F\"], [\"pepper\", \"\\uD83C\\uDF36\\uFE0F\"],\n    [\"turmeric\", \"\\uD83D\\uDFE1\"], [\"curry leaf\", \"\\uD83C\\uDF43\"], [\"curry leaves\", \"\\uD83C\\uDF43\"], [\"leaf\", \"\\uD83C\\uDF43\"], [\"leaves\", \"\\uD83C\\uDF43\"],\n    [\"coconut\", \"\\uD83E\\uDD65\"], [\"chicken\", \"\\uD83C\\uDF57\"], [\"beef\", \"\\uD83E\\uDD69\"], [\"pork\", \"\\uD83E\\uDD53\"], [\"fish\", \"\\uD83D\\uDC1F\"], [\"prawn\", \"\\uD83E\\uDD90\"], [\"shrimp\", \"\\uD83E\\uDD90\"], [\"egg\", \"\\uD83E\\uDD5A\"],\n    [\"rice\", \"\\uD83C\\uDF5A\"], [\"flour\", \"\\uD83C\\uDF3E\"], [\"wheat\", \"\\uD83C\\uDF3E\"], [\"sugar\", \"\\uD83C\\uDF6C\"], [\"salt\", \"\\uD83E\\uDDC2\"],\n    [\"oil\", \"\\uD83E\\uDED2\"], [\"milk\", \"\\uD83E\\uDD5B\"], [\"butter\", \"\\uD83E\\uDDC8\"], [\"cheese\", \"\\uD83E\\uDDC0\"], [\"potato\", \"\\uD83E\\uDD54\"], [\"carrot\", \"\\uD83E\\uDD55\"],\n    [\"tomato\", \"\\uD83C\\uDF45\"], [\"ginger\", \"\\uD83E\\uDDC5\"], [\"lime\", \"\\uD83C\\uDF4B\"], [\"lemon\", \"\\uD83C\\uDF4B\"], [\"vegetable\", \"\\uD83E\\uDD66\"], [\"cinnamon\", \"\\uD83E\\uDEB5\"], [\"cardamom\", \"\\uD83C\\uDF3F\"], [\"clove\", \"\\uD83C\\uDF3F\"], [\"spice\", \"\\uD83C\\uDF3F\"]\n  ];\n  for (const pair of map) { if (n.indexOf(pair[0]) !== -1) return pair[1]; }\n  return \"\\uD83E\\uDED8\"; // generic food icon\n}\n\nfunction parsePrice(str) {\n  if (!str) return 0;\n  const m = String(str).replace(/,/g, \"\").match(/\\d+/);\n  return m ? parseInt(m[0], 10) : 0;\n}\n\nconst found = [];\nconst notFound = [];\nlet total = 0;\n\nfor (const entry of rows) {\n  const ingredient = entry.ingredient || \"Item\";\n  const icon = iconFor(ingredient);\n  let md = \"\";\n  try {\n    const parsed = JSON.parse(entry.results);\n    md = (parsed.structuredContent && parsed.structuredContent.result) ||\n         (parsed.content && parsed.content[0] && parsed.content[0].text) || \"\";\n  } catch (e) { md = \"\"; }\n\n  const nameMatch = md.match(/\\*\\*\\s*1\\.\\s*(.+?)\\*\\*/);\n  const priceMatch = md.match(/LKR\\s*[\\d,]+/);\n  const urlMatch = md.match(/\\((https?:\\/\\/[^)]+)\\)/);\n\n  if (nameMatch && urlMatch) {\n    const name = esc(nameMatch[1].trim());\n    const priceStr = priceMatch ? priceMatch[0].trim() : \"\";\n    const url = urlMatch[1].trim();\n    total += parsePrice(priceStr);\n    let block = icon + \" <b>\" + esc(ingredient) + \"</b>\\n\";\n    block += \"   <a href=\\\"\" + url + \"\\\">\" + name + \"</a>\\n\";\n    if (priceStr) block += \"   <b>\" + priceStr + \"</b>\";\n    found.push(block.replace(/\\n$/, \"\"));\n  } else {\n    notFound.push(icon + \" <b>\" + esc(ingredient) + \"</b>\");\n  }\n}\n\nconst totalItems = found.length + notFound.length;\nconst fmtTotal = total.toLocaleString(\"en-US\");\n\nlet messageText = \"\\uD83D\\uDECD <b>Your Kapruka shopping list</b>\\n\";\nmessageText += \"\\uD83D\\uDCE6 \" + found.length + \" of \" + totalItems + \" ingredients found\\n\";\nmessageText += \"Tap a product name to open its page.\";\n\nif (found.length) {\n  messageText += \"\\n\\n\\u2705 <b>Found</b>\\n\\n\" + found.join(\"\\n\\n\");\n  messageText += \"\\n\\n\\uD83D\\uDCB0 <b>Estimated total: LKR \" + fmtTotal + \"</b>\";\n}\n\nif (notFound.length) {\n  messageText += \"\\n\\n\\u274C <b>Not found on Kapruka</b>\\n\" + notFound.join(\"\\n\");\n}\n\nreturn [{ json: { messageText } }];"
+      },
+      "id": "4bf5d070-7a9a-45b9-9d06-81009a0e5f94",
+      "name": "Build Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.messageText }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "c3dfd9c9-a3f3-42bc-aa7d-37b67c3ab77c",
+      "name": "Send Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2688,
+        0
+      ],
+      "webhookId": "be229e8e-50c9-4eaf-a3d7-31bc012ac7cc",
+      "credentials": {
+        "telegramApi": {
+          "id": "lJTIZsagtusXK9d2",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "fbf05c20-a72b-40d0-9f25-74c2502892f1",
+      "name": "Wait For Conversion",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        224
+      ],
+      "webhookId": "215fe536-5c59-4abc-bcd9-065f3f67f70b"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get MP3 Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get MP3 Link": {
+      "main": [
+        [
+          {
+            "node": "Is Link Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Link Ready": {
+      "main": [
+        [
+          {
+            "node": "Download Audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait For Conversion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Audio": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Split Ingredients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Ingredients": {
+      "main": [
+        [
+          {
+            "node": "Search Kapruka",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Kapruka": {
+      "main": [
+        [
+          {
+            "node": "Attach Ingredient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Ingredient": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Build Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Message": {
+      "main": [
+        [
+          {
+            "node": "Send Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Conversion": {
+      "main": [
+        [
+          {
+            "node": "Get MP3 Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6ce82e1e-af09-4eeb-a34a-f578b996021c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8cbe64ae828f8c6fbddc3571298e3ffea54a85b9b9b1850820563c9407f30866"
+  },
+  "nodeGroups": [],
+  "id": "kJdnFPcSM41WFdy1",
+  "tags": []
+}
